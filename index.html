@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<!-- saved from url=(0065)https://www.fractalwoman.com/TheCode/FractalColouringContest.html -->
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=windows-1252">
+
+    <style>
+      body {
+        margin: 5px;
+        padding: 0px;
+      }
+    </style>
+	
+    <!-- selection with no borders or padding works better  -->
+    <style>  
+    .dummyInline{
+        display:inline-block;
+
+    .dummyInlineOrig{ 
+        display:inline-block;
+        border: 1px solid green; 
+    	padding:0px;
+    	margin: 1px;
+    }
+  	</style>
+  	<style>  
+    .buttonRow{
+        display:inline-block;
+        border: 0px solid green; 
+    	padding:0px;
+    	margin: 0px;
+    	width: 800px;
+    }
+  	</style>
+	<style>
+        .scrollable-place {
+            height: 1000px;
+        }
+    </style>
+<script>
+
+//some good ones to use for testing	
+//Real: -0.6731925559063008  Imaginary: -0.3088858181591472  Iteration:47402
+
+	var realArray = Array();
+	var imagArray = Array();
+	var colourStartIndex = 0;
+	
+	var mandelIterations = 200;
+		
+	var precision = 1.00000000000000000;
+	var centerReal = 0.0;
+	var centerImag = 0.0;
+	var realSize = 4.0;
+	var imagSize = 4.0;
+	var mandelResolution = 1.0;
+	
+	
+	var juliaCenterReal = 0.0;//for zooming
+	var juliaCenterImag = 0.0;//for zooming
+	var juliaRealSize = 4.0;
+	var juliaImagSize = 4.0;
+	var juliaResolution = 1.0;
+	var maxJuliaIterations = 100;
+	
+	var globalIterations = 100000;
+	var extraDots = 1;
+	
+	var juliaReal = 0.0;//julia parameter
+	var juliaImag = 0.0;//julia parameter
+	
+	var g_iterations = 0;
+	var drawLines = false;
+	var drawCircles = false;
+	var useColours = false;
+	
+	var redArray = new Array();
+	var greenArray = new Array();
+	var blueArray = new Array();
+	
+	var imageCount = 0;
+	var fileNameArray = new Array();
+
+	//fileNameArray.push("Colours.png");
+	fileNameArray.push("https://as1.ftcdn.net/v2/jpg/04/16/03/64/1000_F_416036435_U6RkyaVtfuZ9A7BhJMzmcm8G60pPXOAs.jpg");
+	
+	var arrayCount = 0;
+	
+	var pictureLeft = false;
+	var mandelLeft = false;
+	var mandelShift = false;
+	var mandelControl = false;
+	
+	var mousePosX = -1;//invalid
+	var mousePosY = -1;//invalid
+	
+	var minReal = 10000;
+	var maxReal = -10000;
+	var minImag = 10000;
+	var maxImag = -10000;
+	
+	var defaultRed = 255;
+	var defaultGreen = 255;
+	var defaultBlue = 0;
+	
+	var freqRed1 = 0;
+	var freqGreen1 = 100;
+	var freqBlue1 = 200;
+	
+	var freqRed2 = 200;
+	var freqGreen2 = 0;
+	var freqBlue2 = 0;
+
+	var m_preX = -1;
+	var m_preY = -1;
+	
+	var standardWidth = 800;
+	var canvasWidth = standardWidth;
+	var canvasHeight = standardWidth;
+	var pictureWidth = standardWidth;
+	var pictureHeight = 200;
+	var imageWidth = standardWidth;
+	
+	var timer = 0;
+	var zoomFactor = 1.02;
+	var timePeriod = 100;//ms
+	var timerRunning = false;
+	
+	var zoomInMode = false;
+	var zoomOutMode = false;
+	
+	var m_isEscape = false;
+	var m_isCycle = false;
+	var m_firstTimeIn = true;
+	
+	var m_randomColourIndex = 0;
+	  
+	
+	//var imageArray = 0;//new Uint16Array(width*height);
+
+
+//===============================================================================
+
+
+	//picture.document.addEventListener("touchstart", touch2Mouse, true);
+	//picture.document.addEventListener("touchmove", touch2Mouse, true);
+	//picture.document.addEventListener("touchend", touch2Mouse, true);
+	function preventMotion(event)
+	{
+		console.log("Prevent motion");
+		picture.document.scrollTo(0, 0);
+		event.preventDefault();
+		event.stopPropagation();
+	}
+	
+	function ZoomOutButton(e)
+	{
+		console.log("Mandel_DblClick");
+
+		var cv = document.getElementById("canvas_mandel");
+		var width = cv.width;
+		var height = cv.height;
+
+		realSize *= 1.3;
+		imagSize *= 1.3;
+				
+		mandelResolution = realSize/width;	
+
+		generateMandelbrot();		
+		
+	}
+	
+	function mandel_onclick(e)
+	{
+		console.log("Mandel_Click");
+		var shift = e.shiftKey;
+		var control = e.ctrlKey;
+		
+		var cv = document.getElementById("canvas_mandel");
+		var width = cv.width;
+		var height = cv.height;
+		var mousePos = getMousePos(cv, e);
+		var x = mousePos.x;
+		var y = mousePos.y;
+		
+		var startReal = centerReal - height*mandelResolution/2.0;
+	    var startImag = centerImag - width*mandelResolution/2.0;
+			
+		var shift = e.shiftKey;
+		if (!shift)
+		{
+			
+			centerReal = startReal + y*mandelResolution;
+			centerImag = startImag + x*mandelResolution;
+		
+			if (control)
+			{
+				realSize *= 1.3;
+				imagSize *= 1.3;
+			}
+			else
+			{
+				realSize /= 1.3;
+				imagSize /= 1.3;
+			}
+			
+			mandelResolution = realSize/width;
+			
+			
+			generateMandelbrot();
+		}
+	
+	}
+	
+	function mandel_onmousedown(e) 
+	{
+	
+		mandelLeft = true;
+		var shift = e.shiftKey;
+		if (shift)
+		{
+			mandelShift = true;
+			
+		}
+		else
+		{
+			mandelShift = false;
+		}
+		
+	}
+	
+	function mandel_onmouseup(e) 
+	{
+
+		mandelLeft = false;
+		var shift = e.shiftKey;
+		if (shift)
+		{
+			mandelShift = true;
+			
+		}
+		else
+		{
+			mandelShift = false;
+			
+		}
+	}
+
+
+	function touch2Mouse(e)
+	{
+		var theTouch = e.changedTouches[0];
+		var mouseEv;
+
+		switch(e.type)
+		{
+			case "touchstart": mouseEv="mousedown"; break;  
+			case "touchend":   mouseEv="mouseup"; break;
+			case "touchmove":  mouseEv="mousemove"; break;
+			default: return;
+		}
+
+		var mouseEvent = document.createEvent("MouseEvent");
+		mouseEvent.initMouseEvent(mouseEv, true, true, window, 1, theTouch.screenX, theTouch.screenY, theTouch.clientX, theTouch.clientY, false, false, false, false, 0, null);
+		theTouch.target.dispatchEvent(mouseEvent);
+
+		e.preventDefault();
+	}
+
+	
+	
+	function picture_onmousedown(e) 
+	{
+		pictureLeft = true;
+		
+		//disableScroll();
+		
+		if (window.getSelection)
+			window.getSelection().removeAllRanges();
+		else if (document.selection)
+			document.selection.empty();
+	}
+	
+	function picture_onmouseup(e) 
+	{
+		pictureLeft = false;
+		
+		//enableScroll();
+
+		drawMandelbrot();
+		
+		if (window.getSelection)
+			window.getSelection().removeAllRanges();
+		else if (document.selection)
+			document.selection.empty();
+
+	}
+	
+	
+	function picture_onclick(e)
+	{
+		
+	}
+
+
+	
+	function picture_onmousemove(e) 
+	{
+		if (pictureLeft)
+		{
+			var canvas = document.getElementById("canvas_picture");
+			var width = canvas.width;
+			var height = canvas.height;
+			var mousePos = getMousePos(canvas, e);
+			var x = mousePos.x;
+			var y = mousePos.y;
+			
+			addColour(x,y);
+		}
+  	}  
+	
+	function addColour(x,y)
+	{
+		console.log("adding colour");
+		var canvas = document.getElementById("canvas_picture");
+		var context = canvas.getContext("2d"); 
+		var width = canvas.width;
+		var height = canvas.height;
+		var img = context.getImageData(0, 0, width, height);
+		var pix = img.data;
+		
+		var index = (Math.floor(y) * width + Math.floor(x)) * 4
+		var r = pix[index]
+		var g = pix[index + 1]
+		var b = pix[index + 2]
+		var a = pix[index + 3]
+		
+		redArray.push(r);
+		greenArray.push(g);
+		blueArray.push(b);
+		
+		var message = 'Red: ' + r + '  Green: ' + g + '  Blue: ' + b ;
+		//console.log(message);
+		arrayCount++;
+        
+	}
+	
+	
+
+	function OnStart()
+	{
+		//document.getElementById('id03').value = "https://as1.ftcdn.net/v2/jpg/04/16/03/64/1000_F_416036435_U6RkyaVtfuZ9A7BhJMzmcm8G60pPXOAs.jpg";
+		//document.getElementById('id02').value = "Real: -0.2955082198797454  Imaginary: -0.6243303020997719  Iteration:35121";
+		//window.addEventListener("scroll", preventMotion, false);
+		stopTouchScrolling(document.getElementById('canvas_picture'));
+		
+		
+		loadImage();
+		//GetParameters();
+		//generateJulia();
+		SetupEvents();
+		
+		generateMandelbrot();
+		
+	}
+	
+	function SetupEvents()
+	{
+		var canvas = document.getElementById("canvas_picture");
+
+		// Set up touch events for mobile, etc
+		canvas.addEventListener("touchstart", function (e) {
+				mousePos = getTouchPos(canvas, e);
+		  var touch = e.touches[0];
+		  var mouseEvent = new MouseEvent("mousedown", {
+			clientX: touch.clientX,
+			clientY: touch.clientY
+		  });
+		  canvas.dispatchEvent(mouseEvent);
+		}, false);
+		
+		canvas.addEventListener("touchend", function (e) {
+		  var mouseEvent = new MouseEvent("mouseup", {});
+		  canvas.dispatchEvent(mouseEvent);
+		}, false);
+		canvas.addEventListener("touchmove", function (e) {
+		  var touch = e.touches[0];
+		  var mouseEvent = new MouseEvent("mousemove", {
+			clientX: touch.clientX,
+			clientY: touch.clientY
+		  });
+		  canvas.dispatchEvent(mouseEvent);
+		}, false);
+
+		// Get the position of a touch relative to the canvas
+		function getTouchPos(canvasDom, touchEvent) {
+		  var rect = canvasDom.getBoundingClientRect();
+		  return {
+			x: touchEvent.touches[0].clientX - rect.left,
+			y: touchEvent.touches[0].clientY - rect.top
+		  };
+		}
+
+		// Prevent scrolling when touching the canvas
+		document.body.addEventListener("touchstart", function (e) {
+		  if (e.target == canvas) {
+			if (e.cancelable) e.preventDefault();
+		  }
+		}, false);
+		document.body.addEventListener("touchend", function (e) {
+		  if (e.target == canvas) {
+			if (e.cancelable) e.preventDefault();
+		  }
+		}, false);
+		document.body.addEventListener("touchmove", function (e) {
+		  if (e.target == canvas) {
+			if (e.cancelable) e.preventDefault();
+		  }
+		}, false);
+	}
+	
+	function loadImage()
+	{
+		var canvas = document.getElementById("canvas_picture");
+		var context = canvas.getContext("2d"); 
+		var contextWidth = context.width;
+		var contextHeight = context.height;
+		////
+
+		//var URL = "..Nebula1.png";//document.getElementById('id03').value;
+		//var URL = "http://www.theomparticle.com/TheCode/Images/Fluid.jpg";
+		//var URL = "https://as1.ftcdn.net/v2/jpg/04/16/03/64/1000_F_416036435_U6RkyaVtfuZ9A7BhJMzmcm8G60pPXOAs.jpg";
+		//var URL = "https://cdn.pixabay.com/photo/2016/12/06/01/26/colour-1885352_960_720.jpg";
+		//var URL = "https://cdn.pixabay.com/photo/2015/12/09/01/02/mandalas-1084082_960_720.jpg";
+		//var URL = "https://m.media-amazon.com/images/I/717UiWVHGNL._AC_SL1001_.jpg";
+		//var URL = "https://m.media-amazon.com/images/I/817QEprRwmL._AC_SL1500_.jpg";
+		//var URL = "https://i.redd.it/qc8vlak4d1a11.jpg";\
+		var URL = fileNameArray[0];
+		
+		//override for now
+		//var URL = "Fluid.jpg";
+		
+		make_base();
+		
+		function make_base()
+		{
+		  base_image = new Image();
+		  base_image.src = URL + '?' + new Date().getTime();
+		  base_image.crossOrigin = 'anonymous';
+		  base_image.setAttribute('crossOrigin', '');
+
+
+		  base_image.onload = function()
+		  {
+			context.drawImage(base_image, 0, 0, pictureWidth, pictureHeight);
+		  }
+		}
+		
+	}
+	
+	function CycleLeft()
+	{
+		var arraySize = redArray.length;
+		colourStartIndex--;
+		if (colourStartIndex < 0) colourStartIndex = arraySize-1;
+		
+		drawMandelbrot();
+	}
+	function CycleRight()
+	{	
+		var arraySize = redArray.length;
+		colourStartIndex++;
+		if (colourStartIndex >= arraySize) colourStartIndex = 0
+		
+		drawMandelbrot();
+	}
+	
+	function IncreasePixel()
+	{
+		mandelIterations += 10;
+		drawMandelbrot();
+	}
+	
+	function DecreasePixel()
+	{
+		mandelIterations -= 10;
+		drawMandelbrot();
+	}
+	
+	function ImportImage()
+	{
+	
+		var canvas = document.getElementById("canvas_picture");
+		var context = canvas.getContext("2d"); 
+		var contextWidth = context.width;
+		var contextHeight = context.height;
+		////
+		
+		imageCount++;
+		if (imageCount >= fileNameArray.length) imageCount = 0;
+		
+		//var URL = document.getElementById('id03').value;
+		var URL = fileNameArray[imageCount];
+		console.log(URL);
+		
+		make_base();
+		
+		function make_base()
+		{
+		  
+		  
+		  base_image = new Image();
+		  //base_image.crossOrigin = "Anonymous";
+		  //base_image.setAttribute('crossOrigin', null);
+		  base_image.src = URL;// + new Date().getTime();
+		  
+		  base_image.onload = function()
+		  {
+			context.drawImage(base_image, 0, 0, canvasWidth, canvasHeight);
+		  }
+		
+		}
+		
+	}
+		
+		
+		
+	function drawMandelbrot()
+	{
+		
+		var cv = document.getElementById("canvas_mandel");
+		var width = cv.width;
+		var height = cv.height;
+		var context = cv.getContext("2d");
+		var img = context.getImageData(0, 0, width, height);
+		var pix = img.data;
+		
+		var minX = centerImag - imagSize/2.0;//imaginary
+		var minY = centerReal - realSize/2.0;//real
+		
+        var arraySize = redArray.length;
+
+		
+		for  (var y=0; y<height; y++)
+		{
+			
+			for (var x=0; x<width; x++)
+			{
+				var real = minY + (y*mandelResolution);
+				var imag = minX + (x*mandelResolution);
+				
+				var off = 4 * (y * width + x);
+		
+				var ZedReal = real; 
+				var ZedImag = imag;
+				var SeedReal = real;
+				var SeedImag = imag;
+				
+				var radius = Math.sqrt(ZedReal*ZedReal + ZedImag*ZedImag);
+
+				var escape = false;
+				var done = false;
+			
+				var realComponent = 0;
+				var imagComponent = 0;
+				
+				var iterations = 0;
+				
+				var mu = 0;
+				
+				while (!done)
+				{
+					iterations += 1;
+					
+					if (iterations < mandelIterations)
+					{
+						
+						realComponent = (ZedReal * ZedReal) - (ZedImag*ZedImag) + SeedReal;
+						imagComponent = 2.0 * ZedReal * ZedImag + SeedImag;
+						
+						var distance = Math.sqrt(realComponent*realComponent + imagComponent*imagComponent);
+	
+				
+						if (distance > 2.0)
+						{
+						
+							ZedReal = realComponent;
+							ZedImag = imagComponent;
+							realComponent = (ZedReal * ZedReal) - (ZedImag*ZedImag) + SeedReal;
+						    imagComponent = 2.0 * ZedReal * ZedImag + SeedImag;
+							iterations++; 
+							
+							ZedReal = realComponent;
+							ZedImag = imagComponent;
+							realComponent = (ZedReal * ZedReal) - (ZedImag*ZedImag) + SeedReal;
+						    imagComponent = 2.0 * ZedReal * ZedImag + SeedImag;
+							iterations++; 
+							
+							
+							var distance = Math.sqrt(realComponent*realComponent + imagComponent*imagComponent);
+							
+							mu = iterations - (Math.log(Math.log(distance))) / Math.log(2.0);
+							//modulus = sqrt (ReZ*ReZ + ImZ*ImZ);
+							//double mu = (double)index - (double)(log (log (modulus)))/ log (2.0);
+							
+							escape = true;
+							done = true;
+						}
+						else
+						{
+							ZedReal = realComponent;
+							ZedImag = imagComponent;
+						}
+						
+
+					}
+					else
+					{
+						escape = false;
+						done = true;
+					}
+
+					
+				}
+
+				
+				if (escape)
+				{
+					if (radius > 2.0)
+					{
+						if (arraySize <=0)
+						{
+							pix[off + 0] = 255;
+							pix[off + 1] = 255;
+							pix[off + 2] = 255;
+							pix[off + 3] = 255;
+						}
+						else
+						{
+							pix[off + 0] = redArray[0];
+							pix[off + 1] = greenArray[0];
+							pix[off + 2] = blueArray[0];
+							pix[off + 3] = 255;
+						}
+					}
+					else
+					{
+					    
+						
+						if (arraySize <= 0)
+							{
+								pix[off + 0] = (iterations * 20)%255;
+								pix[off + 1] = (iterations * 20)%255;
+								pix[off + 2] = (iterations * 20)%255;
+								pix[off + 3] = 255;
+							}
+
+							else
+							{	
+							
+								//fraction = modf(mu, &integral);
+								//index = (long)integral;
+								
+							    var integral = Math.floor(mu);
+                                //var fraction = (mu - Math.floor(mu)).toFixed(1);
+								var fraction = (mu - integral);
+								//var fraction = (mu - Math.trunc(mu));
+								
+								//console.log("MU: " + mu.toString() + "  Int: " + integral + "  Frac: " + fraction);
+								
+								
+								var index = (integral+colourStartIndex) % (arraySize-1);
+				
+								var red1 = redArray[index];
+								var green1 = greenArray[index];
+								var blue1 = blueArray[index];
+								
+								var red2 = redArray[index+1];
+								var green2 = greenArray[index+1];
+								var blue2 = blueArray[index+1];
+								
+								var red3 = red1 - (red1 - red2)*(fraction);
+								var green3 = green1 - (green1 - green2)*(fraction);
+								var blue3 = blue1 - (blue1 - blue2)*(fraction);	
+							    
+								
+								pix[off + 0] = red3;
+								pix[off + 1] = green3;
+								pix[off + 2] = blue3;
+								pix[off + 3] = 255;
+							}
+					}
+				}
+				else
+				{
+					if (off >=0 && off < width * height*4)
+					{
+						pix[off + 0] = 0;
+						pix[off + 1] = 0;
+						pix[off + 2] = 100;
+						pix[off + 3] = 255;
+					}
+				}
+				
+				
+				
+				
+			}//for (var x=0; x<width; x++)
+			
+			context.putImageData(img, 0, 0);
+		}//for  (var y=0; y<height; y++)
+		
+
+		
+	}//function drawMandelbrot(centerX, sizeX, centerY, sizeY, resolution)
+		
+	
+
+	function generateMandelbrot()
+	{
+
+		var cv = document.getElementById("canvas_mandel");
+		var width = cv.width;
+       
+		mandelResolution = realSize/width;
+		
+		drawMandelbrot();
+
+	}
+
+	function SaveFractal()
+	{
+		var canvas = document.getElementById("canvas_mandel");
+		const link = document.createElement('a');
+		  link.download = 'FractalImage.png';
+		  link.href = canvas.toDataURL();
+		  link.click();
+		  link.delete;
+	
+	}
+	
+	function mouseDown(e) 
+	{
+	   e.prevent
+	  e = e || window.event;
+	  switch (e.which) 
+	  {
+		case 1: 
+		{
+			break;
+		}
+		
+		case 2: 
+		{
+
+			break;
+		}
+		
+		case 3:
+		{
+			//ZoomOut();
+			//console.log("RIGHT");
+			break;
+		}
+		
+	  }
+	}
+
+	function Reset()
+	{
+		centerReal = 0.0;
+		centerImag = 0.0;
+		realSize = 4.0;
+		imagSize = 4.0;
+		generateMandelbrot();
+	}
+	
+	function ResetMandelbrot()
+	{
+		realSize = 4.0;
+		imagSize = 4.0;
+		centerReal = 0.0;
+		centerImag = 0.0;
+		mandelResolution = realSize/canvasWidth;
+		drawMandelbrot();
+	}
+	
+	function ResetParameters()
+	{
+		ClearCode();
+		m_preX = -1;
+		m_preY = -1;
+		realSize = 4.0;
+		imagSize = 4.0;
+		mandelResolution = realSize/canvasWidth;
+	}
+	
+
+	function ClearColours()
+	{
+		while(redArray.length > 0) 
+		{
+			redArray.pop();
+			greenArray.pop();
+			blueArray.pop();
+		
+		}
+		
+		drawMandelbrot();
+	}
+	
+
+	function getMousePos(cv, evt) 
+	  {
+        var rect = cv.getBoundingClientRect();
+        return {
+          x: evt.clientX - parseInt(rect.left),
+          y: evt.clientY - parseInt(rect.top )
+        };
+      }
+	  
+	function disableScroll() {
+    // Get the current page scroll position
+    scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+    scrollLeft = window.pageXOffset || document.documentElement.scrollLeft,
+  
+        // if any scroll is attempted, set this to the previous value
+        window.onscroll = function() {
+            window.scrollTo(scrollLeft, scrollTop);
+        };
+	}
+  
+	function enableScroll() {
+		window.onscroll = function() {};
+	}
+	
+	function stopTouchScrolling(canvas){
+		// Prevent scrolling when touching the canvas
+		document.body.addEventListener("touchstart", function (e) {
+			if (e.target == canvas) {
+				e.preventDefault();
+			}
+		}, { passive: false });
+		document.body.addEventListener("touchend", function (e) {
+			if (e.target == canvas) {
+				e.preventDefault();
+			}
+		}, { passive: false });
+		document.body.addEventListener("touchmove", function (e) {
+			if (e.target == canvas) {
+				e.preventDefault();
+			}
+		}, { passive: false });
+
+}
+
+</script>
+
+<!-- original script ends here  -->
+
+<style>
+  main {
+    border: 1px dashed lightgray;
+    width: 100px;
+    height: 100px;
+  }
+  .active {
+    border: 1px dashed black;
+  }
+</style>
+
+<style>
+.button {
+  background-position: top left;
+  background-repeat: no-repeat;
+  background-color: black;
+  width: 128px;
+  border: 0px;
+  margin: 7px 0 5px 7px;
+  padding: 3px 0 6px 0;
+  cursor: hand;
+  cursor: pointer;
+  color: white;
+  font-family: Tahoma;
+  font-size: 30px;
+}
+</style>
+<style>
+.lock-screen {
+    height: 100%;
+    overflow: hidden;
+    width: 100%;
+    position: fixed;
+}
+</style>
+</head><body onload="OnStart();">
+
+    <h1>theOMparticle Fractal Colouring Contest</h1>
+    <p>
+   
+
+
+	</p><div class="dummyInline">
+	
+
+<!-- wcb: Mandelbrot Buttons-->     
+	<p></p>
+	<div class="buttonRow"> 
+		<input type="button" class="button" value="Reset" style="height:50px;width:120px" onclick="ResetMandelbrot();">
+		<input type="button" class="button" value="Reverse" style="height:50px;width:120px" onclick="ZoomOutButton();">
+		<input type="button" class="button" value="IT &lt;&lt;" style="height:50px;width:120px" onclick="DecreasePixel();">
+		<input type="button" class="button" value="IT &gt;&gt;" style="height:50px;width:120px" onclick="IncreasePixel();">
+		<input type="button" class="button" value="Save" style="height:50px;width:120px" onclick="SaveFractal();">
+	</div>
+	
+	<p></p>
+	
+<!-- wcb:  Mandelbrot Canvas -->
+	<div  id="di" style="position: relative;" style = "text-align:center;">
+		<canvas id="canvas_mandel" width="800" height="800" style="border-style: solid; border-width: 0px;
+		" ondblclick="mandel_dblclick(event);
+		" onclick="mandel_onclick(event);;"> 
+		Your browser doesn't support canvas.
+		</canvas>
+	</div>
+	
+	<p></p>
+	
+<!-- wcb:  Colour Palette buttons -->		
+	<div class="buttonRow"> 
+		<input type="button" class="button" value="Next" style="height:50px;width:120px" onclick="ImportImage();">
+		<input type="button" class="button" value="Clear" style="height:50px;width:120px" onclick="ClearColours();">
+		<input type="button" class="button" value="COL &lt;&lt;" style="height:50px;width:120px" onclick="CycleLeft();">
+		<input type="button" class="button" value="COL &gt;&gt;" style="height:50px;width:120px" onclick="CycleRight();">
+	</div>  
+
+	<p></p>
+	
+<!-- wcb:  Colour Picture Canvas -->		
+	<div  id="di" style="position: relative;" >
+		<canvas id="canvas_picture" width="800" height="200" style="border-style: solid; border-width: 4px;
+		" onmousemove="picture_onmousemove(event);
+		" onmousedown="picture_onmousedown(event);
+		" onmouseup="picture_onmouseup(event);;"> 
+		Your browser doesn't support canvas.
+		</canvas>
+	</div>	
+		
+
+	<br>
+	<br>
+	<br>
+	<br>
+		
+Instructions:<br>
+
+Drag the mouse in the colour image on the right to create a colour palette.<br>
+Click Change Picture to change the image for picking colours. <br>
+Click Clear Colours to clear the colour palette and start over.<br>
+Click inside the Mandelbrot Fractal to Zoom In.<br>
+Hold CTRL key and click inside the Mandelbrot Fractal to Zoom out.<br>
+Click Increase and Decrease to increase or decrease the number of iterations. <br>
+Click Reset to reset the Mandelbrot Fractal to the original size.<br>
+Right Click Save so save your image and upload to the contest. Good luck. FractalWoman
+
+<br>
+
+<br>
+
+<br>
+
+
+		
+
+  
+      </div></div></body></html>
